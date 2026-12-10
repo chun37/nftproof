@@ -22,11 +22,13 @@ with tempfile.TemporaryDirectory(prefix="nix-source-", dir=root / ".tools") as t
     source = Path(tmp) / "source"
     shutil.copytree(root, source, ignore=shutil.ignore_patterns(
         ".tools", ".lake", "evidence", ".git", "__pycache__", "main.nft", "router.nft", "result", "result-*"))
+    # Never let Nix discover a parent Git tree for this untracked snapshot.
+    ref = "path:" + str(source)
     if args.operation == "lock":
-        subprocess.run(base + ["flake", "lock"], cwd=source, env=env, check=True)
+        subprocess.run(base + ["flake", "lock", ref], cwd=source, env=env, check=True)
         shutil.copyfile(source / "flake.lock", root / "flake.lock")
     elif args.operation == "build":
-        subprocess.run(base + ["build", "--no-link", ".#router"], cwd=source, env=env, check=True)
+        subprocess.run(base + ["build", "--no-link", ref + "#router"], cwd=source, env=env, check=True)
         expr = 'builtins.readFile "${(builtins.getFlake "path:' + str(source) + '").packages.x86_64-linux.router}/router.nft"'
         p = subprocess.run(base + ["eval", "--impure", "--raw", "--expr", expr], cwd=source, env=env, check=True, stdout=subprocess.PIPE)
         (root / "evidence/nix-router.nft").write_bytes(p.stdout)
@@ -37,7 +39,7 @@ with tempfile.TemporaryDirectory(prefix="nix-source-", dir=root / ".tools") as t
         text = candidate.read_text()
         assert "  rules := [" in text
         candidate.write_text(text.replace("  rules := [", "  rules := [\n    {conditions := [], action := .accept},", 1))
-        p = subprocess.run(base + ["build", "--print-build-logs", "--no-link", ".#router"],
+        p = subprocess.run(base + ["build", "--print-build-logs", "--no-link", ref + "#router"],
                            cwd=source, env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         (root / "evidence/nix-negative-proof.log").write_text(p.stdout)
         assert p.returncode != 0 and "Examples.Router.Proofs" in p.stdout, p.stdout

@@ -4,6 +4,7 @@ cd "$(dirname "$0")/.."
 source scripts/env.sh
 mkdir -p evidence
 sha256sum -c test/router-policy.sha256
+python3 -m unittest discover -s test -p 'test_*.py'
 python3 scripts/check_lean_sources.py Router Nftproof Site Examples Main.lean
 lake build routergen Examples.Router.Tests Examples.Router.Oracle Router.Lemmas Router.IPv6Bits Router.FeatureMain
 lake env lean --run Examples/Router/Tests.lean

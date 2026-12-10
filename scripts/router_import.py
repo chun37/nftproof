@@ -77,6 +77,12 @@ def networks(right, version):
 
 
 def flag(x):
+    # nft 1.0.x emits flag masks as arrays; newer versions may use an OR expression.
+    if isinstance(x, list):
+        result = 0
+        for value in x:
+            result |= flag(value)
+        return result
     if isinstance(x, str):
         require(x in FLAGS, f"unknown flag {x}")
         return FLAGS[x]
