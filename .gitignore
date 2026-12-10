@@ -1,0 +1,15 @@
+/.tools/
+/.lake/
+/evidence/
+/main.nft
+/router.nft
+/result
+/result-*
+__pycache__/
+*.pyc
+.env
+.env.*
+*.pem
+*.key
+/private/
+/local/
